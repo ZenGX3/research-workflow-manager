@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Reviews - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Reviews</h1>
+    <p class="page-subtitle">Manage and submit paper reviews</p>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">All Reviews</h2>
+    <a href="{{ url_for('admin_assign') }}" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Assign Review
+    </a>
+</div>
+
+<!-- Filter Tabs -->
+<div style="display: flex; gap: 12px; margin-bottom: 32px; border-bottom: 2px solid var(--color-border); padding-bottom: 0;">
+    <button class="filter-tab active" onclick="filterReviews('all')">
+        All Reviews
+    </button>
+    <button class="filter-tab" onclick="filterReviews('pending')">
+        Pending
+    </button>
+    <button class="filter-tab" onclick="filterReviews('completed')">
+        Completed
+    </button>
+</div>
+
+<style>
+.filter-tab {
+    padding: 12px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--color-text-muted);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -2px;
+}
+
+.filter-tab:hover {
+    color: var(--color-text-primary);
+}
+
+.filter-tab.active {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+}
+</style>
+
+<!-- Reviews Table -->
+<div class="table-container">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Paper</th>
+                <th>Reviewer</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Assigned</th>
+                <th>Completed</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="reviews-table-body">
+            {% for review in reviews %}
+            <tr data-status="{{ review.status.lower() }}">
+                <td>
+                    <a href="{{ url_for('paper_detail', paper_id=review.paper_id) }}" style="color: var(--color-accent); text-decoration: none; font-weight: 500;">
+                        {{ review.paper_title }}
+                    </a>
+                </td>
+                <td>{{ review.reviewer_name }}</td>
+                <td>
+                    <span class="status-badge {{ review.status.lower() }}">{{ review.status }}</span>
+                </td>
+                <td>
+                    {% if review.score %}
+                    <div class="review-score" style="width: 36px; height: 36px; font-size: 15px;">
+                        {{ review.score }}
+                    </div>
+                    {% else %}
+                    <span style="color: var(--color-text-muted);">—</span>
+                    {% endif %}
+                </td>
+                <td>{{ review.assigned_date }}</td>
+                <td>
+                    {% if review.completed_date %}
+                    {{ review.completed_date }}
+                    {% else %}
+                    <span style="color: var(--color-text-muted);">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if review.status == 'Pending' %}
+                    <a href="#" onclick="openReviewModal({{ review.review_id }})" class="btn btn-primary btn-sm">Submit Review</a>
+                    {% else %}
+                    <a href="{{ url_for('edit_review', review_id=review.review_id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="#" class="btn btn-sm btn-danger delete-review" data-review-id="{{ review.review_id }}">Delete</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Review Modal -->
+<div id="review-modal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(26, 61, 54, 0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 16px; padding: 32px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <h2 style="font-size: 24px; font-weight: 600; margin-bottom: 24px;">Submit Review</h2>
+        
+        <form id="review-form">
+            <div class="form-group">
+                <label class="form-label">Overall Score (1-10)</label>
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    {% for i in range(1, 11) %}
+                    <button type="button" class="score-btn" onclick="selectScore({{ i }})" data-score="{{ i }}">
+                        {{ i }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <input type="hidden" id="selected-score" name="score" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Strengths</label>
+                <textarea name="strengths" class="form-textarea" placeholder="What are the paper's strengths?"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Weaknesses</label>
+                <textarea name="weaknesses" class="form-textarea" placeholder="What could be improved?"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Detailed Comments</label>
+                <textarea name="comments" class="form-textarea" placeholder="Provide detailed feedback for the authors" required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Recommendation</label>
+                <select name="recommendation" class="form-select" required>
+                    <option value="">Select recommendation</option>
+                    <option value="accept">Accept</option>
+                    <option value="minor-revisions">Minor Revisions</option>
+                    <option value="major-revisions">Major Revisions</option>
+                    <option value="reject">Reject</option>
+                </select>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" onclick="closeReviewModal()" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit Review</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.score-btn {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--color-border);
+    border-radius: 8px;
+    background: white;
+    color: var(--color-text-secondary);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.score-btn:hover {
+    border-color: var(--color-accent);
+    background: var(--color-bg-secondary);
+}
+
+.score-btn.selected {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    var reviewIdToDelete;
+
+    // Handle delete button clicks
+    $('#reviews-table-body').on('click', '.delete-review', function(e) {
+        e.preventDefault();
+        reviewIdToDelete = $(this).data('review-id');
+        $('#delete-confirmation-modal').show();
+    });
+
+    // Handle cancel button click
+    $('.cancel-delete').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle close button click
+    $('.close-button').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle confirm delete button click
+    $('.confirm-delete').click(function() {
+        $.ajax({
+            url: '/reviews/delete/' + reviewIdToDelete,
+            type: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    // Reload the reviews table
+                    $('#reviews-table-body').load(location.href + ' #reviews-table-body > *');
+                    $('#delete-confirmation-modal').hide();
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

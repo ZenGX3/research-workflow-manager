@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Assign Reviewers - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Assign Reviewers</h1>
+    <p class="page-subtitle">Admin panel for managing reviewer assignments</p>
+</div>
+
+<!-- Statistics -->
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 32px;">
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 36px; font-weight: 700; color: var(--color-accent); margin-bottom: 8px;">
+            {{ pending|length }}
+        </div>
+        <div style="color: var(--color-text-muted); font-size: 14px;">Pending Assignments</div>
+    </div>
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 36px; font-weight: 700; color: var(--color-accent); margin-bottom: 8px;">
+            {{ reviewers|length }}
+        </div>
+        <div style="color: var(--color-text-muted); font-size: 14px;">Available Reviewers</div>
+    </div>
+    <div class="card" style="text-align: center;">
+        <div style="font-size: 36px; font-weight: 700; color: var(--color-accent); margin-bottom: 8px;">
+            3
+        </div>
+        <div style="color: var(--color-text-muted); font-size: 14px;">Reviews per Paper</div>
+    </div>
+</div>
+
+<!-- Papers Needing Assignment -->
+<div class="section-header">
+    <h2 class="section-title">Papers Needing Reviewers</h2>
+</div>
+
+{% for paper in pending %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">{{ paper.title }}</h3>
+            <div class="meta-list" style="margin-top: 8px;">
+                <div class="meta-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                    {{ paper.submitted_date }}
+                </div>
+            </div>
+            <div class="tags" style="margin-top: 12px;">
+                {% for topic in paper.topics %}
+                <span class="tag">{{ topic }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 14px; color: var(--color-text-muted); margin-bottom: 4px;">Progress</div>
+            <div style="font-size: 24px; font-weight: 700; color: var(--color-accent);">
+                {{ paper.assigned_reviewers }}/{{ paper.required_reviewers }}
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Assign Reviewer Form -->
+    <div style="display: flex; gap: 12px; align-items: end;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label class="form-label">Select Reviewer</label>
+            <select class="form-select reviewer-select" data-paper-id="{{ paper.paper_id }}">
+                <option value="">Choose a reviewer...</option>
+                {% for reviewer in reviewers %}
+                <option value="{{ reviewer.author_id }}">
+                    {{ reviewer.first_name }} {{ reviewer.last_name }} - {% if reviewer.expertise %}{{ reviewer.expertise }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button onclick="assignReviewer({{ paper.paper_id }})" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <line x1="20" y1="8" x2="20" y2="14"></line>
+                <line x1="23" y1="11" x2="17" y2="11"></line>
+            </svg>
+            Assign
+        </button>
+    </div>
+
+    <!-- Current Assignments -->
+    {% if paper.assigned_reviewers > 0 %}
+    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border);">
+        <div style="font-size: 13px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 12px;">
+            Currently Assigned
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="tag" style="background: var(--color-accent); color: white;">Dr. Bob Wilson</span>
+            <!-- More assigned reviewers would be listed here -->
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+<!-- Available Reviewers List -->
+<div class="card" style="margin-top: 40px;">
+    <h3 class="card-title">Available Reviewers</h3>
+    <div class="table-container" style="margin-top: 16px;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Reviewer</th>
+                    <th>Expertise</th>
+                    <th>Active Reviews</th>
+                    <th>Completed</th>
+                    <th>Avg Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reviewer in reviewers %}
+                <tr>
+                    <td><strong>{{ reviewer.first_name }} {{ reviewer.last_name }}</strong></td>
+                    <td>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            {% if reviewer.expertise %}
+                            {% for expertise in reviewer.expertise.split(',') %}
+                            <span class="tag">{{ expertise }}</span>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>2</td>
+                    <td>15</td>
+                    <td>
+                        <div class="review-score" style="width: 36px; height: 36px; font-size: 15px;">
+                            7.8
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Bulk Assignment Tool -->
+<div class="card" style="margin-top: 32px; background: linear-gradient(135deg, var(--color-bg-secondary) 0%, white 100%);">
+    <h3 class="card-title">Auto-Assignment Tool</h3>
+    <p style="color: var(--color-text-muted); margin: 12px 0 20px;">Automatically assign reviewers based on expertise matching and workload</p>
+    
+    <div style="display: flex; gap: 12px; align-items: center;">
+        <select class="form-select" style="max-width: 300px;">
+            <option value="all">All pending papers</option>
+            <option value="ml">Machine Learning papers only</option>
+            <option value="nlp">NLP papers only</option>
+        </select>
+        <button class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Auto-Assign Reviewers
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function assignReviewer(paperId) {
+    const select = document.querySelector(`.reviewer-select[data-paper-id="${paperId}"]`);
+    const reviewerId = select.value;
+    
+    if (!reviewerId) {
+        alert('Please select a reviewer');
+        return;
+    }
+    
+    // TODO: Make API call to assign reviewer
+    fetch('/admin/assign', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `paper_id=${paperId}&reviewer_id=${reviewerId}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Reviewer assigned successfully!');
+            location.reload();
+        } else {
+            alert('Error assigning reviewer');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error assigning reviewer');
+    });
+}
+</script>
+{% endblock %}

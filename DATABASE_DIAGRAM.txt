@@ -1,0 +1,251 @@
+# Research Workflow Manager - Database Schema Diagram
+
+## Entity Relationship Overview
+
+```
+┌─────────────────┐         ┌─────────────────┐
+│  affiliations   │         │     topics      │
+│─────────────────│         │─────────────────│
+│ id (PK)         │         │ id (PK)         │
+│ name            │         │ name            │
+│ country         │         │ description     │
+│ website         │         └─────────────────┘
+└─────────────────┘                 │
+        │                           │
+        │ 1:N                       │
+        ▼                           │
+┌─────────────────┐                 │
+│    authors      │                 │
+│─────────────────│                 │
+│ id (PK)         │                 │
+│ name            │                 │
+│ email           │                 │
+│ affiliation_id  │◄────────┐      │
+│ orcid           │         │      │
+└─────────────────┘         │      │
+        │                   │      │
+        │ 1:1               │      │
+        ▼                   │      │
+┌─────────────────┐         │      │
+│   reviewers     │         │      │
+│─────────────────│         │      │
+│ id (PK)         │         │      │
+│ author_id (FK)  │         │      │
+│ expertise       │         │      │
+│ max_papers      │         │      │
+└─────────────────┘         │      │
+        │                   │      │
+        │ 1:N               │      │
+        ▼                   │      │
+┌─────────────────┐         │      │
+│    reviews      │         │      │
+│─────────────────│         │      │
+│ id (PK)         │         │      │
+│ paper_id (FK)   │─────────┼──────┼────┐
+│ reviewer_id(FK) │         │      │    │
+│ version_number  │         │      │    │
+│ score (1-10)    │         │      │    │
+│ comments        │         │      │    │
+│ recommendation  │         │      │    │
+│ status          │         │      │    │
+└─────────────────┘         │      │    │
+                            │      │    │
+                            │      │    │ N:1
+                            │      │    ▼
+┌─────────────────┐         │      │  ┌─────────────────┐
+│  paper_authors  │         │      │  │     papers      │
+│─────────────────│         │      │  │─────────────────│
+│ id (PK)         │         │      │  │ id (PK)         │
+│ paper_id (FK)   │─────────┼──────┼─►│ title           │
+│ author_id (FK)  │─────────┘      │  │ abstract        │
+│ author_order    │                │  │ status          │
+│ is_corresponding│                │  │ submitted_date  │
+└─────────────────┘                │  │ current_version │
+        ▲                          │  │ file_path       │
+        │ N:M (junction)           │  └─────────────────┘
+        │                          │          │
+        │                          │          │ 1:N
+        │                          │          ▼
+        │                          │  ┌─────────────────┐
+        │                          │  │    versions     │
+        │                          │  │─────────────────│
+        │                          │  │ id (PK)         │
+        │                          │  │ paper_id (FK)   │
+        │                          │  │ version_number  │
+        │                          │  │ file_path       │
+        │                          │  │ changes         │
+        │                          │  │ uploaded_date   │
+        │                          │  └─────────────────┘
+        │                          │
+        │                          │  ┌─────────────────┐
+        │                          │  │   decisions     │
+        │                          │  │─────────────────│
+        │                          └─►│ id (PK)         │
+                                      │ paper_id (FK)   │
+                                      │ editor_name     │
+                                      │ decision        │
+                                      │ comments        │
+                                      │ decision_date   │
+                                      └─────────────────┘
+
+┌─────────────────┐
+│  paper_topics   │         ┌─────────────────┐
+│─────────────────│         │   citations     │
+│ id (PK)         │         │─────────────────│
+│ paper_id (FK)   │────┐    │ id (PK)         │
+│ topic_id (FK)   │───┐│    │ citing_paper_id │─┐
+└─────────────────┘   ││    │ cited_paper_id  │ │
+        ▲             ││    │ citation_text   │ │
+        │ N:M         ││    └─────────────────┘ │
+        │ (junction)  ││            │           │
+        │             │└────────────┼───────────┘
+        │             └─────────────┘ (self-referencing
+        │                             to papers table)
+        │
+     (links to topics
+      and papers tables)
+```
+
+## Table Relationships Summary
+
+### Core Entities
+1. **papers** - Main entity storing research papers
+   - Has many: authors (via paper_authors), topics (via paper_topics), versions, reviews, decisions, citations
+   
+2. **authors** - Researcher information
+   - Belongs to: affiliation
+   - Has many: papers (via paper_authors)
+   - May have: reviewer record (1:1)
+
+3. **affiliations** - Academic institutions
+   - Has many: authors
+
+### Many-to-Many Relationships
+
+1. **paper_authors** (junction table)
+   - Links: papers ↔ authors
+   - Extra fields: author_order, is_corresponding
+   - Supports: Multiple authors per paper, authors on multiple papers
+
+2. **paper_topics** (junction table)
+   - Links: papers ↔ topics
+   - Supports: Papers with multiple topics, topics across papers
+
+### Workflow Entities
+
+1. **versions** - Paper version history
+   - Belongs to: paper
+   - Tracks: Revisions and changes over time
+
+2. **reviews** - Review assignments and submissions
+   - Belongs to: paper, reviewer
+   - Links to: specific version_number
+   - Tracks: Review status, scores, comments
+
+3. **decisions** - Editorial decisions
+   - Belongs to: paper
+   - Tracks: Decision history with timestamps
+
+4. **citations** - Citation graph
+   - Self-referencing to papers table
+   - citing_paper_id → paper that cites
+   - cited_paper_id → paper being cited
+   - Enables: Citation network analysis
+
+### Supporting Entities
+
+1. **topics** - Research topic categories
+   - Has many: papers (via paper_topics)
+
+2. **reviewers** - Extends authors for reviewing
+   - One-to-one: with authors table
+   - Has many: reviews
+   - Tracks: Expertise, workload limits
+
+## Key Constraints
+
+### Foreign Keys
+- paper_authors.paper_id → papers.id (CASCADE)
+- paper_authors.author_id → authors.id (CASCADE)
+- reviews.paper_id → papers.id (CASCADE)
+- reviews.reviewer_id → reviewers.id (CASCADE)
+- versions.paper_id → papers.id (CASCADE)
+- decisions.paper_id → papers.id (CASCADE)
+- citations.citing_paper_id → papers.id (CASCADE)
+- citations.cited_paper_id → papers.id (CASCADE)
+
+### Unique Constraints
+- paper_authors: (paper_id, author_id) - No duplicate authorship
+- paper_topics: (paper_id, topic_id) - No duplicate topics
+- versions: (paper_id, version_number) - Unique version numbers
+- citations: (citing_paper_id, cited_paper_id) - No duplicate citations
+
+### Check Constraints
+- reviews.score: 1-10 range
+- citations: citing_paper_id ≠ cited_paper_id (no self-citation)
+
+## Indexes for Performance
+
+```sql
+-- Status tracking
+idx_papers_status ON papers(status)
+idx_reviews_status ON reviews(status)
+
+-- Date sorting
+idx_papers_submitted_date ON papers(submitted_date)
+idx_reviews_assigned_date ON reviews(assigned_date)
+
+-- Junction table lookups
+idx_paper_authors_paper ON paper_authors(paper_id)
+idx_paper_authors_author ON paper_authors(author_id)
+idx_paper_topics_paper ON paper_topics(paper_id)
+idx_paper_topics_topic ON paper_topics(topic_id)
+
+-- Citation graph queries
+idx_citations_citing ON citations(citing_paper_id)
+idx_citations_cited ON citations(cited_paper_id)
+```
+
+## Query Patterns
+
+### Get paper with all related data:
+```sql
+-- Papers with authors
+SELECT p.*, GROUP_CONCAT(a.name) as authors
+FROM papers p
+LEFT JOIN paper_authors pa ON p.id = pa.paper_id
+LEFT JOIN authors a ON pa.author_id = a.id
+GROUP BY p.id
+
+-- Paper with reviews
+SELECT p.*, r.score, r.comments
+FROM papers p
+LEFT JOIN reviews r ON p.id = r.paper_id
+WHERE p.id = ?
+
+-- Paper with citations
+SELECT p1.title as citing, p2.title as cited
+FROM citations c
+JOIN papers p1 ON c.citing_paper_id = p1.id
+JOIN papers p2 ON c.cited_paper_id = p2.id
+```
+
+### Common Queries:
+- Papers by status
+- Papers by topic
+- Papers by author
+- Reviews by reviewer
+- Pending review assignments
+- Citation network for paper
+- Author collaboration network
+
+## Data Flow
+
+1. **Submission**: paper → versions → paper_authors → paper_topics
+2. **Review**: paper → reviews (assigned) → reviews (completed)
+3. **Decision**: reviews → decisions → paper.status update
+4. **Revision**: new version → paper.current_version update
+5. **Citation**: paper_a → citations → paper_b
+
+---
+See database_schema.sql for full SQL implementation

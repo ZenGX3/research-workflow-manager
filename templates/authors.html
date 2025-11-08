@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Authors - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">All Authors</h1>
+    <p class="page-subtitle">View and manage authors</p>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">Authors</h2>
+    <a href="{{ url_for('add_author_page') }}" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add New Author
+    </a>
+</div>
+
+<div class="table-container">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Institution</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="authors-table-body">
+            {% for author in authors %}
+            <tr>
+                <td>{{ author.author_id }}</td>
+                <td>{{ author.first_name }} {{ author.last_name }}</td>
+                <td>{{ author.email }}</td>
+                <td>{{ author.institution_name }}</td>
+                <td>
+                    <a href="{{ url_for('edit_author', author_id=author.author_id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="#" class="btn btn-sm btn-danger delete-author" data-author-id="{{ author.author_id }}">Delete</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    var authorIdToDelete;
+
+    // Handle delete button clicks
+    $('#authors-table-body').on('click', '.delete-author', function(e) {
+        e.preventDefault();
+        authorIdToDelete = $(this).data('author-id');
+        $('#delete-confirmation-modal').show();
+    });
+
+    // Handle cancel button click
+    $('.cancel-delete').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle close button click
+    $('.close-button').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle confirm delete button click
+    $('.confirm-delete').click(function() {
+        $.ajax({
+            url: '/authors/delete/' + authorIdToDelete,
+            type: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    // Reload the authors table
+                    $('#authors-table-body').load(location.href + ' #authors-table-body > *');
+                    $('#delete-confirmation-modal').hide();
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

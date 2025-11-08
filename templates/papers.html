@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Papers - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">All Papers</h1>
+    <p class="page-subtitle">View and manage submitted research papers</p>
+</div>
+
+<div class="section-header">
+    <h2 class="section-title">Recent Submissions</h2>
+    <a href="{{ url_for('submit') }}" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Submit New Paper
+    </a>
+</div>
+
+<div class="grid">
+    {% for paper in papers %}
+    <div class="paper-card-wrapper">
+        <a href="{{ url_for('paper_detail', paper_id=paper.paper_id) }}" style="text-decoration: none; color: inherit;">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">{{ paper.title }}</h3>
+                        <div class="meta-list" style="margin-top: 12px;">
+                            <div class="meta-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                                </svg>
+                                {{ paper.submitted_at.strftime('%Y-%m-%d') }}
+                            </div>
+                            <div class="meta-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                                {% if paper.authors %}
+                                    {{ paper.authors.split(',')|length }} authors
+                                {% else %}
+                                    0 authors
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <span class="status-badge {{ paper.status.lower().replace(' ', '-') }}">{{ paper.status }}</span>
+                </div>
+                <div class="card-body">
+                    <p>{{ paper.abstract[:150] }}{% if paper.abstract|length > 150 %}...{% endif %}</p>
+                    <div class="tags">
+                        {% if paper.authors %}
+                            {% for author in paper.authors.split(',')[:3] %}
+                            <span class="tag">{{ author }}</span>
+                            {% endfor %}
+                            {% if paper.authors.split(',')|length > 3 %}
+                            <span class="tag">+{{ paper.authors.split(',')|length - 3 }} more</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a href="{{ url_for('edit_paper', paper_id=paper.paper_id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="#" class="btn btn-sm btn-danger delete-paper" data-paper-id="{{ paper.paper_id }}">Delete</a>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not papers %}
+<div class="empty-state">
+    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+    </svg>
+    <h3>No papers submitted yet</h3>
+    <p>Submit your first research paper to get started</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    var paperIdToDelete;
+
+    // Handle delete button clicks
+    $('.grid').on('click', '.delete-paper', function(e) {
+        e.preventDefault();
+        paperIdToDelete = $(this).data('paper-id');
+        $('#delete-confirmation-modal').show();
+    });
+
+    // Handle cancel button click
+    $('.cancel-delete').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle close button click
+    $('.close-button').click(function() {
+        $('#delete-confirmation-modal').hide();
+    });
+
+    // Handle confirm delete button click
+    $('.confirm-delete').click(function() {
+        $.ajax({
+            url: '/papers/delete/' + paperIdToDelete,
+            type: 'POST',
+            success: function(response) {
+                if (response.success) {
+                    // Reload the papers grid
+                    $('.grid').load(location.href + ' .grid > *');
+                    $('#delete-confirmation-modal').hide();
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

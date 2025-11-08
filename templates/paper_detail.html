@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ paper.title }} - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <a href="{{ url_for('papers') }}" class="btn btn-secondary btn-sm" style="margin-bottom: 16px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Papers
+    </a>
+    <h1 class="page-title">{{ paper.title }}</h1>
+    <div class="meta-list">
+        <div class="meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            Submitted: {{ paper.submitted_date }}
+        </div>
+        <div class="meta-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            Version {{ paper.current_version }}
+        </div>
+        <span class="status-badge {{ paper.status.lower().replace(' ', '-') }}">{{ paper.status }}</span>
+    </div>
+</div>
+
+<!-- Abstract -->
+<div class="card">
+    <h3 class="card-title">Abstract</h3>
+    <div class="card-body" style="margin-top: 12px;">
+        <p>{{ paper.abstract }}</p>
+    </div>
+</div>
+
+<!-- Authors & Topics -->
+<div class="grid" style="grid-template-columns: 1fr 1fr;">
+    <div class="card">
+        <h3 class="card-title">Authors</h3>
+        <div class="card-body" style="margin-top: 16px;">
+            {% for author in paper.authors %}
+            <div style="padding: 8px 0; border-bottom: 1px solid var(--color-border);">
+                <div style="font-weight: 500; color: var(--color-text-primary);">{{ author.first_name }} {{ author.last_name }}</div>
+                <div style="font-size: 14px; color: var(--color-text-muted); margin-top: 2px;">{{ author.affiliation }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">Topics</h3>
+        <div class="tags" style="margin-top: 16px;">
+            {% for topic in paper.topics %}
+            <span class="tag">{{ topic }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Versions -->
+<div class="card">
+    <h3 class="card-title">Version History</h3>
+    <div class="table-container" style="margin-top: 16px;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Version</th>
+                    <th>Upload Date</th>
+                    <th>Changes</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for version in paper.versions %}
+                <tr>
+                    <td><strong>v{{ version.version_number }}</strong></td>
+                    <td>{{ version.submitted_at.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ version.notes }}</td>
+                    <td>
+                        <a href="{{ url_for('download_paper', paper_id=paper.paper_id) }}" class="btn btn-secondary btn-sm">Download</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Reviews -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Reviews</h3>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 14px; color: var(--color-text-muted);">Average Score:</span>
+            <div class="review-score">
+                {% if paper.reviews %}
+                    {{ (paper.reviews | map(attribute='score') | sum / paper.reviews | length) | round(1) }}
+                {% else %}
+                    N/A
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="card-body" style="margin-top: 16px;">
+        {% for review in paper.reviews %}
+        <div style="padding: 16px; background: var(--color-bg-secondary); border-radius: 8px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                <div>
+                    <div style="font-weight: 600; color: var(--color-text-primary);">{{ review.reviewer_name }}</div>
+                    <div style="font-size: 13px; color: var(--color-text-muted); margin-top: 2px;">{{ review.review_date.strftime('%Y-%m-%d') }}</div>
+                </div>
+                <div class="review-score" style="width: 40px; height: 40px; font-size: 16px;">
+                    {{ review.score }}
+                </div>
+            </div>
+            <p style="color: var(--color-text-secondary); line-height: 1.6;">{{ review.comments }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Citations -->
+<div class="card">
+    <h3 class="card-title">Citations</h3>
+    <div class="card-body" style="margin-top: 16px;">
+        {% for citation in paper.citations %}
+        <div style="padding: 12px 0; border-bottom: 1px solid var(--color-border);">
+            <a href="{{ url_for('paper_detail', paper_id=citation.paper_id) }}" style="color: var(--color-accent); text-decoration: none; font-weight: 500;">
+                {{ citation.title }}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Paper - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Edit Paper</h1>
+    <p class="page-subtitle">Update the details of your research paper</p>
+</div>
+
+<div class="card" style="max-width: 900px;">
+    <form id="edit-paper-form" method="POST" action="{{ url_for('update_paper', paper_id=paper.paper_id) }}" enctype="multipart/form-data">
+        <!-- Paper Title -->
+        <div class="form-group">
+            <label class="form-label" for="title">Paper Title *</label>
+            <input type="text" id="title" name="title" class="form-input" required value="{{ paper.title }}">
+        </div>
+
+        <!-- Abstract -->
+        <div class="form-group">
+            <label class="form-label" for="abstract">Abstract *</label>
+            <textarea id="abstract" name="abstract" class="form-textarea" required>{{ paper.abstract }}</textarea>
+        </div>
+
+        <!-- Authors -->
+        <div class="form-group">
+            <label class="form-label">Author IDs *</label>
+            <input type="text" name="author_ids" class="form-input" placeholder="Enter comma-separated author IDs" required value="{{ paper.authors|map(attribute='author_id')|join(',') }}">
+            <p class="form-help-text">Get author IDs from the <a href="{{ url_for('authors') }}">authors page</a>.</p>
+        </div>
+
+        <!-- Topics -->
+        <div class="form-group">
+            <label class="form-label">Research Topics *</label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                {% for topic in topics %}
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="topic_ids" value="{{ topic.topic_id }}" {% if topic.name in paper.topics %}checked{% endif %}>
+                    <span>{{ topic.name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Submission Buttons -->
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <a href="{{ url_for('papers') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Update Paper</button>
+        </div>
+    </form>
+</div>
+
+{% block scripts %}
+<script>
+    document.getElementById('edit-paper-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('{{ url_for('update_paper', paper_id=paper.paper_id) }}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '{{ url_for('paper_detail', paper_id=paper.paper_id) }}';
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}

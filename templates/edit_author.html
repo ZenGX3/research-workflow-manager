@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Author - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Edit Author</h1>
+    <p class="page-subtitle">Edit author details</p>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <form id="edit-author-form" method="POST" action="{{ url_for('update_author', author_id=author.author_id) }}">
+        <div class="form-group">
+            <label class="form-label" for="first_name">First Name *</label>
+            <input type="text" id="first_name" name="first_name" class="form-input" value="{{ author.first_name }}" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="last_name">Last Name *</label>
+            <input type="text" id="last_name" name="last_name" class="form-input" value="{{ author.last_name }}" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="email">Email *</label>
+            <input type="email" id="email" name="email" class="form-input" value="{{ author.email }}" required>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="institution">Institution</label>
+            <select id="institution" name="institution" class="form-input">
+                {% for inst in institutions %}
+                    <option value="{{ inst.institution_id }}" {% if inst.institution_id == author.institution_id %}selected{% endif %}>{{ inst.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="divider"></div>
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <a href="{{ url_for('authors') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Update Author</button>
+        </div>
+    </form>
+</div>
+
+{% block scripts %}
+<script>
+    document.getElementById('edit-author-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('{{ url_for('update_author', author_id=author.author_id) }}', {
+            method: 'POST',
+            body: new URLSearchParams(formData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '{{ url_for('authors') }}';
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}

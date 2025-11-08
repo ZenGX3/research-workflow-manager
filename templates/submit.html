@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Paper - Research Workflow Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Submit New Paper</h1>
+    <p class="page-subtitle">Submit your research paper for review</p>
+</div>
+
+<div class="card" style="max-width: 900px;">
+    <form id="submit-paper-form" method="POST" enctype="multipart/form-data">
+        <!-- Paper Title -->
+        <div class="form-group">
+            <label class="form-label" for="title">Paper Title *</label>
+            <input type="text" id="title" name="title" class="form-input" required placeholder="Enter your paper title">
+        </div>
+
+        <!-- Abstract -->
+        <div class="form-group">
+            <label class="form-label" for="abstract">Abstract *</label>
+            <textarea id="abstract" name="abstract" class="form-textarea" required placeholder="Enter paper abstract (250-500 words)"></textarea>
+        </div>
+
+        <!-- Authors -->
+        <div class="form-group">
+            <label class="form-label">Author IDs *</label>
+            <input type="text" name="author_ids" class="form-input" placeholder="Enter comma-separated author IDs" required>
+            <p class="form-help-text">Get author IDs from the <a href="{{ url_for('authors') }}">authors page</a>.</p>
+        </div>
+
+        <!-- Topics -->
+        <div class="form-group">
+            <label class="form-label">Research Topics *</label>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                {% for topic in topics %}
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" name="topic_ids" value="{{ topic.topic_id }}">
+                    <span>{{ topic.name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Keywords -->
+        <div class="form-group">
+            <label class="form-label" for="keywords">Keywords</label>
+            <input type="text" id="keywords" name="keywords" class="form-input" placeholder="Enter keywords separated by commas">
+        </div>
+
+        <!-- File Upload -->
+        <div class="form-group">
+            <label class="form-label">Upload Paper (PDF) *</label>
+            <div class="file-upload" onclick="document.getElementById('file-input').click()">
+                <input type="file" id="file-input" name="file" accept=".pdf" required>
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin: 0 auto; color: var(--color-text-muted);">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <p style="color: var(--color-text-muted); margin-top: 12px;">Click to upload or drag and drop</p>
+                <p style="color: var(--color-text-muted); font-size: 13px;">PDF files only (max 10MB)</p>
+            </div>
+        </div>
+
+        <!-- Supplementary Materials -->
+        <div class="form-group">
+            <label class="form-label" for="supplementary">Supplementary Materials URL</label>
+            <input type="url" id="supplementary" name="supplementary" class="form-input" placeholder="https://github.com/...">
+        </div>
+
+        <!-- Citations -->
+        <div class="form-group">
+            <label class="form-label" for="citations">References/Citations</label>
+            <textarea id="citations" name="citations" class="form-textarea" placeholder="Enter references (one per line or in BibTeX format)" style="min-height: 100px;"></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Submission Buttons -->
+        <div style="display: flex; gap: 12px; justify-content: flex-end;">
+            <a href="{{ url_for('papers') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Submit Paper
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('submit-paper-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('{{ url_for('submit') }}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = '{{ url_for('paper_detail', paper_id=0) }}'.replace('0', data.paper_id);
+            } else {
+                alert('Error submitting paper: ' + data.message);
+            }
+        });
+    });
+
+function addAuthor() {
+    const container = document.getElementById('authors-container');
+    const newAuthor = document.createElement('div');
+    newAuthor.className = 'author-input-group';
+    newAuthor.style.cssText = 'display: flex; gap: 12px; margin-bottom: 12px;';
+    newAuthor.innerHTML = `
+        <select name="author_ids" class="form-select" required>
+            <option value="">Select an author</option>
+            {% for author in authors %}
+                <option value="{{ author.author_id }}">{{ author.first_name }} {{ author.last_name }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" onclick="this.parentElement.remove()" class="btn btn-secondary btn-sm">Remove</button>
+    `;
+    container.appendChild(newAuthor);
+}
+
+// File upload visual feedback
+document.getElementById('file-input').addEventListener('change', function(e) {
+    const fileName = e.target.files[0]?.name;
+    if (fileName) {
+        const uploadDiv = this.parentElement;
+        uploadDiv.style.borderColor = 'var(--color-accent)';
+        uploadDiv.style.background = 'var(--color-bg-secondary)';
+        uploadDiv.querySelector('p').textContent = 'Selected: ' + fileName;
+    }
+});
+</script>
+{% endblock %}
